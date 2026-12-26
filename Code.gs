@@ -64,9 +64,11 @@ function hariKelas(kelas) {
   var daftar = siswa(ss);
   var tz = 'Asia/Jakarta';
   var hariIniStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  var v = ss.getSheetByName('RESPON').getDataRange().getValues();
+  var sh = ss.getSheetByName('RESPON');
+  var akhir = sh.getLastRow();
+  var v = akhir > 1 ? sh.getRange(2, 1, akhir - 1, 2).getValues() : [];
   var jam = {};
-  for (var i = 1; i < v.length; i++) {
+  for (var i = 0; i < v.length; i++) {
     var t = v[i][0], nis = String(v[i][1] || '');
     if (!t || !nis) continue;
     var d = (t instanceof Date) ? t : new Date(t);
@@ -85,11 +87,15 @@ function hariKelas(kelas) {
 
 function hariIni(kelas) {
   if (kelas && KELAS[kelas]) return hariKelas(kelas);
+  var cache = CacheService.getScriptCache();
+  var tersimpan = cache.get('hariSemua');
+  if (tersimpan) return JSON.parse(tersimpan);
   var hasil = [];
   Object.keys(KELAS).forEach(function (k) {
     var h = hariKelas(k);
     hasil.push({ kelas: k, total: h.total, hadir: h.sudah.length });
   });
+  cache.put('hariSemua', JSON.stringify(hasil), 60);
   return hasil;
 }
 

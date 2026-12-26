@@ -142,10 +142,14 @@ function selectKelas() {
 
 function tampilHari() {
   if (tampilan === 'semua') {
-    muat('Memuat semua kelas…');
+    var simpan = localStorage.getItem('rekapHariSemua');
+    if (simpan) { dataTerakhir = JSON.parse(simpan); gambarHariSemua(); }
+    else muat('Memuat semua kelas…');
     panggil({aksi:'hari'}, function(r){
       if (!r.ok) return gagal(r);
-      dataTerakhir = r.data; gambarHariSemua();
+      dataTerakhir = r.data;
+      localStorage.setItem('rekapHariSemua', JSON.stringify(r.data));
+      gambarHariSemua();
     });
   } else {
     muat('Memuat kelas '+kelasPilih+'…');
