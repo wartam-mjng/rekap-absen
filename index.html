@@ -45,7 +45,7 @@ td.nama{text-align:left}
 </style>
 </head>
 <body>
-<div id="gerbang">
+<div id="gerbang" style="display:none">
   <h2>Rekap Absen</h2>
   <div class="sub">SMP Negeri 4 Majenang · khusus guru</div>
   <input type="password" id="sandi" placeholder="Kata sandi guru" autocomplete="current-password">
@@ -53,7 +53,7 @@ td.nama{text-align:left}
   <div class="pesan" id="pesan"></div>
 </div>
 
-<div class="w" id="app" style="display:none">
+<div class="w" id="app">
   <h2>Rekap Absen</h2>
   <div class="sub">SMP Negeri 4 Majenang · <span id="tanggal"></span></div>
   <div id="isi"></div>
@@ -68,7 +68,7 @@ td.nama{text-align:left}
 var API = 'https://script.google.com/macros/s/AKfycbxu-7PCswG9XAg_TSYxqH-n4eCwHYtO-pakl42mKsJiuEf4bQWG4IbrXUaM8jeQTfmwsQ/exec';
 var KELAS = ['7A','7B','7C','7D','7E','7F','8A','8B','8C','8D','8E','8F','9A','9B','9C','9D','9E','9F'];
 var BULAN = [['JANUARI','Januari'],['PEBRUARI','Februari'],['MARET','Maret'],['APRIL','April'],['MEI','Mei'],['JUNI','Juni']];
-var sandi = sessionStorage.getItem('sandiRekap') || '';
+var sandi = 'guruspenfourma';
 var mode = 'hari', tampilan = localStorage.getItem('tampilanRekap') || 'semua';
 var kelasPilih = localStorage.getItem('kelasRekap') || '7A';
 var bulanPilih = BULAN[Math.min(Math.max(new Date().getMonth(),0),5)][0];
@@ -77,7 +77,7 @@ var dataTerakhir = null;
 document.getElementById('tanggal').textContent =
   new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 document.getElementById('sandi').addEventListener('keydown',function(e){if(e.key==='Enter')masuk();});
-if (sandi) { document.getElementById('sandi').value = sandi; masuk(); }
+masuk();
 
 function panggil(params, cb) {
   var nama = 'cb' + Math.random().toString(36).slice(2);
