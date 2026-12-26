@@ -34,6 +34,10 @@ function doGet(e) {
       out = { ok: true, data: hariIni(p.kelas || '') };
     } else if (p.aksi === 'bulanan') {
       out = { ok: true, data: bulanan(p.kelas, p.bulan) };
+    } else if (p.aksi === 'rumus') {
+      out = { ok: true, data: rumus(p.kelas, p.bulan) };
+    } else if (p.aksi === 'salin') {
+      out = { ok: true, data: salinRumus() };
     } else if (p.aksi === 'semester') {
       out = { ok: true, data: semester(p.kelas) };
     } else {
@@ -135,4 +139,54 @@ function semester(kelas) {
     });
   }
   return hasil;
+}
+
+
+function rumus(kelas, bulan) {
+  var ss = SpreadsheetApp.openById(KELAS[kelas]);
+  var sh = ss.getSheetByName(bulan);
+  var r = sh.getRange(1, 1, 4, 39);
+  return { rumus: r.getFormulas(), nilai: r.getValues().map(function (b) {
+    return b.map(function (c) { return c instanceof Date ? c.toISOString() : c; });
+  }) };
+}
+
+function salinRumus() {
+  var sumber = SpreadsheetApp.openById(KELAS['7A']);
+  var hasil = [];
+  Object.keys(KELAS).forEach(function (kelas) {
+    if (kelas === '7A') return;
+    var tujuan = SpreadsheetApp.openById(KELAS[kelas]);
+    var jml = siswa(tujuan).length;
+    BULAN.forEach(function (bulan) {
+      var ss = sumber.getSheetByName(bulan);
+      var ts = tujuan.getSheetByName(bulan);
+      // Hanya kolom E:AM (tanggal, rumus harian, hitungan H/I/S/A).
+      // Kolom A:D identitas murid tidak disentuh.
+      var kepala = campur(ss.getRange(1, 5, 2, 35));
+      ts.getRange(1, 5, 2, 35).setValues(kepala);
+      var contoh = campur(ss.getRange(3, 5, 1, 35))[0];
+      var isi = [];
+      for (var i = 0; i < jml; i++) {
+        var baris = i + 3;
+        isi.push(contoh.map(function (c) {
+          if (typeof c !== 'string' || c.charAt(0) !== '=') return c;
+          return c.replace(/\$D3(?![0-9])/g, '$D' + baris)
+                  .replace(/\$E3:\$AI3/g, '$E' + baris + ':$AI' + baris);
+        }));
+      }
+      ts.getRange(3, 5, jml, 35).setValues(isi);
+      var maks = ts.getMaxRows();
+      if (maks > jml + 2) ts.getRange(jml + 3, 5, maks - jml - 2, 35).clearContent();
+    });
+    hasil.push(kelas + ':' + jml);
+  });
+  return hasil;
+}
+
+function campur(range) {
+  var rumus = range.getFormulas(), nilai = range.getValues();
+  return nilai.map(function (b, i) {
+    return b.map(function (c, j) { return rumus[i][j] || c; });
+  });
 }
