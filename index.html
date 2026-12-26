@@ -92,8 +92,8 @@ function panggil(params, cb) {
 }
 
 function masuk() {
-  sandi = document.getElementById('sandi').value.trim();
-  if (!sandi) return;
+  var isian = document.getElementById('sandi').value.trim();
+  if (isian) sandi = isian;
   document.getElementById('pesan').textContent = 'Memeriksa…';
   panggil({aksi:'hari'}, function(r){
     if (!r.ok) {
