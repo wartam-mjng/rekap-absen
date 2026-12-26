@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekap Absen — SMP Negeri 4 Majenang</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;background:#f1f5f9;color:#0f172a}
+.w{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+h2{margin:4px 0 2px;font-size:23px}
+.sub{color:#64748b;font-size:13px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;text-align:center;padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:14px;cursor:pointer}
+.tab.on{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+.total{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;font-size:14px}
+.total b{font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
+.card .k{font-weight:800;font-size:18px}
+.card .n{font-size:12px;color:#64748b;margin-top:2px}
+.bar{height:6px;border-radius:3px;background:#e2e8f0;margin-top:8px;overflow:hidden}
+.fill{height:100%;background:#22c55e}
+.fill.kurang{background:#eab308}
+select{width:100%;padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:15px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;padding:9px 10px;border-bottom:1px solid #e2e8f0;font-size:14px;background:#fff}
+.jam{color:#64748b}
+.sec{font-weight:800;font-size:14px;margin:16px 0 6px}
+.belum{color:#dc2626}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th,td{border:1px solid #e2e8f0;padding:7px 4px;text-align:center}
+th{background:#2563eb;color:#fff}
+td.nama{text-align:left}
+.menu{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;gap:8px;padding:10px 14px}
+.menu div{flex:1;text-align:center;padding:12px 2px;border-radius:10px;background:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer;max-width:200px;margin:0 auto}
+.menu .on{background:#2563eb;color:#fff}
+#gerbang{max-width:360px;margin:12vh auto 0;padding:0 16px;text-align:center}
+#gerbang input{width:100%;padding:13px;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;text-align:center;margin:14px 0 10px}
+#gerbang button{width:100%;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.pesan{color:#dc2626;font-size:13px;min-height:18px}
+.muat{text-align:center;color:#64748b;padding:28px 0;font-size:14px}
+.aksi{display:flex;gap:8px;margin-top:12px}
+.aksi button{flex:1;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+@media print{.menu,.tabs,.aksi,select{display:none}body{background:#fff}.w{padding-bottom:16px}}
+</style>
+</head>
+<body>
+<div id="gerbang">
+  <h2>Rekap Absen</h2>
+  <div class="sub">SMP Negeri 4 Majenang · khusus guru</div>
+  <input type="password" id="sandi" placeholder="Kata sandi guru" autocomplete="current-password">
+  <button onclick="masuk()">Masuk</button>
+  <div class="pesan" id="pesan"></div>
+</div>
+
+<div class="w" id="app" style="display:none">
+  <h2>Rekap Absen</h2>
+  <div class="sub">SMP Negeri 4 Majenang · <span id="tanggal"></span></div>
+  <div id="isi"></div>
+  <div class="menu">
+    <div id="mHari" onclick="ke('hari')">Hari Ini</div>
+    <div id="mBulanan" onclick="ke('bulanan')">Rekap Bulanan</div>
+    <div id="mSemester" onclick="ke('semester')">Rekap Semester</div>
+  </div>
+</div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxu-7PCswG9XAg_TSYxqH-n4eCwHYtO-pakl42mKsJiuEf4bQWG4IbrXUaM8jeQTfmwsQ/exec';
+var KELAS = ['7A','7B','7C','7D','7E','7F','8A','8B','8C','8D','8E','8F','9A','9B','9C','9D','9E','9F'];
+var BULAN = [['JANUARI','Januari'],['PEBRUARI','Februari'],['MARET','Maret'],['APRIL','April'],['MEI','Mei'],['JUNI','Juni']];
+var sandi = sessionStorage.getItem('sandiRekap') || '';
+var mode = 'hari', tampilan = localStorage.getItem('tampilanRekap') || 'semua';
+var kelasPilih = localStorage.getItem('kelasRekap') || '7A';
+var bulanPilih = BULAN[Math.min(Math.max(new Date().getMonth(),0),5)][0];
+var dataTerakhir = null;
+
+document.getElementById('tanggal').textContent =
+  new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('sandi').addEventListener('keydown',function(e){if(e.key==='Enter')masuk();});
+if (sandi) { document.getElementById('sandi').value = sandi; masuk(); }
+
+function panggil(params, cb) {
+  var nama = 'cb' + Math.random().toString(36).slice(2);
+  var q = Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');
+  var s = document.createElement('script');
+  var selesai = false;
+  window[nama] = function(r){ selesai = true; delete window[nama]; s.remove(); cb(r); };
+  s.onerror = function(){ if(!selesai){ delete window[nama]; cb({ok:false,pesan:'Tidak dapat menghubungi server'}); } };
+  s.src = API + '?' + q + '&sandi=' + encodeURIComponent(sandi) + '&callback=' + nama;
+  document.body.appendChild(s);
+  setTimeout(function(){ if(!selesai){ delete window[nama]; s.remove(); cb({ok:false,pesan:'Server lama menjawab, coba lagi'}); } }, 60000);
+}
+
+function masuk() {
+  sandi = document.getElementById('sandi').value.trim();
+  if (!sandi) return;
+  document.getElementById('pesan').textContent = 'Memeriksa…';
+  panggil({aksi:'hari'}, function(r){
+    if (!r.ok) {
+      document.getElementById('pesan').textContent = r.pesan || 'Gagal masuk';
+      sessionStorage.removeItem('sandiRekap');
+      return;
+    }
+    sessionStorage.setItem('sandiRekap', sandi);
+    document.getElementById('gerbang').style.display = 'none';
+    document.getElementById('app').style.display = '';
+    dataTerakhir = r.data;
+    gambarHariSemua();
+  });
+}
+
+function ke(m) {
+  mode = m;
+  ['Hari','Bulanan','Semester'].forEach(function(x){
+    document.getElementById('m'+x).className = (m === x.toLowerCase()) ? 'on' : '';
+  });
+  if (m === 'hari') tampilHari();
+  else tampilTabel();
+}
+document.getElementById('mHari').className = 'on';
+
+function muat(teks) { document.getElementById('isi').innerHTML = '<div class="muat">'+teks+'</div>'; }
+function gagal(r) { document.getElementById('isi').innerHTML = '<div class="muat">'+(r.pesan||'Gagal memuat')+'</div>'; }
+
+function tabHtml() {
+  return '<div class="tabs">' +
+    '<div class="tab'+(tampilan==='semua'?' on':'')+'" onclick="setTampilan(\'semua\')">Semua Kelas</div>' +
+    '<div class="tab'+(tampilan==='kelas'?' on':'')+'" onclick="setTampilan(\'kelas\')">Per Kelas</div></div>';
+}
+function setTampilan(t) {
+  tampilan = t; localStorage.setItem('tampilanRekap', t); tampilHari();
+}
+function pilihKelas(k) {
+  kelasPilih = k; localStorage.setItem('kelasRekap', k);
+  if (mode === 'hari') tampilHari(); else tampilTabel();
+}
+function selectKelas() {
+  return '<select onchange="pilihKelas(this.value)">' + KELAS.map(function(k){
+    return '<option'+(k===kelasPilih?' selected':'')+'>'+k+'</option>';
+  }).join('') + '</select>';
+}
+
+function tampilHari() {
+  if (tampilan === 'semua') {
+    muat('Memuat semua kelas…');
+    panggil({aksi:'hari'}, function(r){
+      if (!r.ok) return gagal(r);
+      dataTerakhir = r.data; gambarHariSemua();
+    });
+  } else {
+    muat('Memuat kelas '+kelasPilih+'…');
+    panggil({aksi:'hari', kelas:kelasPilih}, function(r){
+      if (!r.ok) return gagal(r);
+      gambarHariKelas(r.data);
+    });
+  }
+}
+
+function gambarHariSemua() {
+  var hadir = 0, total = 0;
+  dataTerakhir.forEach(function(d){ hadir += d.hadir; total += d.total; });
+  var h = tabHtml();
+  h += '<div class="total">Sudah absen hari ini<br><b>'+hadir+'</b> dari '+total+' murid</div><div class="grid">';
+  dataTerakhir.forEach(function(d){
+    var persen = d.total ? (d.hadir/d.total*100) : 0;
+    h += '<div class="card" onclick="bukaKelas(\''+d.kelas+'\')"><div class="k">'+d.kelas+'</div>' +
+      '<div class="n">'+d.hadir+' dari '+d.total+'</div>' +
+      '<div class="bar"><div class="fill'+(d.hadir<d.total?' kurang':'')+'" style="width:'+persen+'%"></div></div></div>';
+  });
+  h += '</div>';
+  document.getElementById('isi').innerHTML = h;
+}
+function bukaKelas(k) { kelasPilih = k; localStorage.setItem('kelasRekap', k); setTampilan('kelas'); }
+
+function gambarHariKelas(d) {
+  var h = tabHtml() + selectKelas();
+  h += '<div class="total">Kelas '+d.kelas+' hari ini<br><b>'+d.sudah.length+'</b> dari '+d.total+' murid</div>';
+  h += '<div class="sec">Sudah absen ('+d.sudah.length+')</div>';
+  h += d.sudah.length ? d.sudah.map(function(m){
+    return '<div class="row"><span>'+m.nama+'</span><span class="jam">'+m.jam+'</span></div>';
+  }).join('') : '<div class="row"><span>Belum ada yang absen</span></div>';
+  h += '<div class="sec belum">Belum absen ('+d.belum.length+')</div>';
+  h += d.belum.length ? d.belum.map(function(m){
+    return '<div class="row"><span>'+m.nama+'</span></div>';
+  }).join('') : '<div class="row"><span>Semua sudah absen</span></div>';
+  document.getElementById('isi').innerHTML = h;
+}
+
+function tampilTabel() {
+  var judul = mode === 'bulanan' ? 'Rekap Bulanan' : 'Rekap Semester';
+  muat('Memuat '+judul.toLowerCase()+' kelas '+kelasPilih+'…');
+  var params = mode === 'bulanan'
+    ? {aksi:'bulanan', kelas:kelasPilih, bulan:bulanPilih}
+    : {aksi:'semester', kelas:kelasPilih};
+  panggil(params, function(r){
+    if (!r.ok) return gagal(r);
+    gambarTabel(r.data);
+  });
+}
+
+function gambarTabel(data) {
+  var h = selectKelas();
+  if (mode === 'bulanan') {
+    h += '<select onchange="bulanPilih=this.value;tampilTabel()">' + BULAN.map(function(b){
+      return '<option value="'+b[0]+'"'+(b[0]===bulanPilih?' selected':'')+'>'+b[1]+' 2027</option>';
+    }).join('') + '</select>';
+  }
+  var namaBulan = BULAN.filter(function(b){return b[0]===bulanPilih;})[0][1];
+  h += '<div class="sec">'+(mode==='bulanan'
+    ? 'Kelas '+kelasPilih+' · '+namaBulan+' 2027'
+    : 'Kelas '+kelasPilih+' · Semester 2 (Januari–Juni 2027)')+'</div>';
+  h += '<table><tr><th>No</th><th>Nama</th><th>H</th><th>I</th><th>S</th><th>A</th></tr>';
+  data.forEach(function(m,i){
+    h += '<tr><td>'+(i+1)+'</td><td class="nama">'+m.nama+'</td><td>'+m.h+'</td><td>'+m.i+'</td><td>'+m.s+'</td><td>'+m.a+'</td></tr>';
+  });
+  h += '</table><div class="sub" style="margin-top:8px">H Hadir · I Ijin · S Sakit · A Alpa</div>';
+  h += '<div class="aksi"><button onclick="unduhCsv()">Unduh CSV</button><button onclick="window.print()">Cetak</button></div>';
+  document.getElementById('isi').innerHTML = h;
+  window._tabel = data;
+}
+
+function unduhCsv() {
+  var baris = [['No','Nama','Kelas','Hadir','Ijin','Sakit','Alpa']];
+  (window._tabel||[]).forEach(function(m,i){ baris.push([i+1,m.nama,kelasPilih,m.h,m.i,m.s,m.a]); });
+  var csv = baris.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(';'); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download = 'Rekap_Absen_'+kelasPilih+'_'+(mode==='bulanan'?bulanPilih:'SEMESTER')+'.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
